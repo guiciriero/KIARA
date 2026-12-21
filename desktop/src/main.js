@@ -647,6 +647,7 @@ async function startEmbeddedRuntime(win) {
 
   // 3. Tenta subir o túnel (opcional — falha sem travar)
   let tunnelUrl = null;
+  let tunnelError = null;
   const cfBin = findCloudflared(app.isPackaged ? process.resourcesPath : undefined);
 
   if (cfBin) {
@@ -679,10 +680,12 @@ async function startEmbeddedRuntime(win) {
       });
     } catch (err) {
       console.warn(`[desktop] Túnel falhou (sem internet?): ${err.message}`);
+      tunnelError = err.message;
       // Continua sem túnel
     }
   } else {
     console.warn('[desktop] cloudflared não encontrado — sem URL pública.');
+    tunnelError = 'o cloudflared não foi encontrado na instalação (um antivírus pode tê-lo removido).';
   }
 
   // 4. Inicia o servidor embutido
@@ -713,8 +716,9 @@ async function startEmbeddedRuntime(win) {
       title: 'Sem acesso externo',
       message: 'O app está funcionando apenas localmente.',
       detail:
-        'Não foi possível criar a conexão segura com a internet (cloudflared não encontrado ou ' +
-        'sem acesso à rede).\nVocê pode transmitir e assistir apenas nesta máquina até que a ' +
+        'Não foi possível criar a conexão segura com a internet.\n' +
+        `Motivo: ${tunnelError}\n` +
+        'Você pode transmitir e assistir apenas nesta máquina até que a ' +
         'conexão seja restabelecida e o aplicativo seja reiniciado.',
       buttons: ['OK'],
     }).catch(() => {});
