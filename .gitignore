@@ -60,3 +60,4 @@ secrets.*
 # Configurações de IDEs — cada dev usa as suas localmente
 .vscode/
 .idea/
+AGENTS.md
