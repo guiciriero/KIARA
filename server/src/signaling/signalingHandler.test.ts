@@ -187,6 +187,21 @@ describe('senha', () => {
     );
     expect(limited.code).toBe('rate-limited');
   });
+
+  it('limita por IP as tentativas de códigos inexistentes mesmo trocando de socket', async () => {
+    const code = 'ZZZZZZZZZZZZ';
+    // 5 sockets x 8 falhas = 40 (limite por IP); cada socket fica abaixo do limite próprio
+    for (let s = 0; s < 5; s += 1) {
+      const client = await server.createClient();
+      for (let i = 0; i < 8; i += 1) {
+        const e = await expectError(client, () => client.emit('room:join', { code }));
+        expect(e.code).toBe('not-found');
+      }
+    }
+    const fresh = await server.createClient();
+    const limited = await expectError(fresh, () => fresh.emit('room:join', { code }));
+    expect(limited.code).toBe('rate-limited');
+  });
 });
 
 describe('limite de espectadores e de salas', () => {

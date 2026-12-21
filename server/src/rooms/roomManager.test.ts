@@ -72,6 +72,20 @@ describe('createLimiter', () => {
     await expect(limit(async () => 'de novo')).resolves.toBe('de novo');
   });
 
+  it('recusa novas tarefas quando a fila de espera está cheia', async () => {
+    const limit = createLimiter(1, 1);
+    const gate = deferred();
+    const running = limit(() => gate.promise);
+    const queued = limit(async () => 'na fila');
+
+    await expect(limit(async () => 'excedente')).rejects.toThrow('fila de tarefas cheia');
+
+    gate.resolve();
+    await running;
+    await expect(queued).resolves.toBe('na fila');
+    await expect(limit(async () => 'de novo')).resolves.toBe('de novo');
+  });
+
   it('o limite padrão do scrypt é 4', () => {
     expect(SCRYPT_MAX_CONCURRENCY).toBe(4);
   });

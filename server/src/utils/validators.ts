@@ -169,6 +169,8 @@ export function validateJoinRoomPayload(data: unknown): JoinRoomPayload | null {
   const result: JoinRoomPayload = { code };
 
   if (typeof obj.password === 'string') {
+    // Senhas criadas têm no máximo 64 caracteres: recusa o excesso antes de gastar scrypt
+    if (obj.password.length > 64) return null;
     result.password = obj.password;
   }
 

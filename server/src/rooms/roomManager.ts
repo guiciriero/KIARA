@@ -21,12 +21,19 @@ const scryptRaw = promisify(nodeScrypt);
 /** Máximo de hashes scrypt simultâneos (cada um usa ~16 MB e CPU; evita DoS por inundação de senhas) */
 export const SCRYPT_MAX_CONCURRENCY = 4;
 
-/** Limitador de concorrência com fila simples (FIFO) */
-export function createLimiter(max: number): <T>(task: () => Promise<T>) => Promise<T> {
+/** Máximo de hashes scrypt esperando vaga; acima disso o pedido é recusado (evita fila ilimitada na memória) */
+export const SCRYPT_MAX_QUEUE = 128;
+
+/** Limitador de concorrência com fila simples (FIFO); recusa novas tarefas quando a fila passa de `maxQueue` */
+export function createLimiter(
+  max: number,
+  maxQueue = Infinity,
+): <T>(task: () => Promise<T>) => Promise<T> {
   let active = 0;
   const queue: Array<() => void> = [];
   return async <T>(task: () => Promise<T>): Promise<T> => {
     if (active >= max) {
+      if (queue.length >= maxQueue) throw new Error('fila de tarefas cheia');
       // O slot é repassado diretamente ao próximo da fila (active não cai), sem janela para furar o limite
       await new Promise<void>((resolve) => queue.push(resolve));
     } else {
@@ -42,7 +49,7 @@ export function createLimiter(max: number): <T>(task: () => Promise<T>) => Promi
   };
 }
 
-const scryptLimit = createLimiter(SCRYPT_MAX_CONCURRENCY);
+const scryptLimit = createLimiter(SCRYPT_MAX_CONCURRENCY, SCRYPT_MAX_QUEUE);
 const scryptAsync = (password: string, salt: Buffer, keylen: number): Promise<Buffer> =>
   scryptLimit(() => scryptRaw(password, salt, keylen) as Promise<Buffer>);
 

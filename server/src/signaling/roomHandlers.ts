@@ -176,7 +176,7 @@ export function registerRoomHandlers(socket: Socket, ctx: RoomHandlerContext): v
 
       const payload = validateJoinRoomPayload(rawPayload);
       if (!payload) {
-        registerJoinFailure(state, socket.id);
+        registerFailure();
         const errorPayload: RoomErrorPayload = {
           code: 'invalid-code',
           message: 'O código informado não é válido.',
@@ -187,7 +187,7 @@ export function registerRoomHandlers(socket: Socket, ctx: RoomHandlerContext): v
 
       const room = roomManager.getRoomByCode(payload.code);
       if (!room) {
-        registerJoinFailure(state, socket.id);
+        registerFailure();
         const errorPayload: RoomErrorPayload = {
           code: 'not-found',
           message: 'Sala não encontrada. Verifique o código e tente novamente.',
