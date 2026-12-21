@@ -14,6 +14,7 @@ import type {
 import { parseRTCStats, classifyQuality, clearPeerSample } from './statsService';
 import { detectBroadcasterHwEncode, resolveVideoCodec } from './codecSelection';
 import { BitrateController } from './bitrateController';
+import { CAPPED_FPS, FramerateGovernor } from './framerateGovernor';
 import { optimizeSdpForGaming } from './sdpTuning';
 import {
   buildRtcConfig,
@@ -39,6 +40,7 @@ import {
 interface PeerConnectionData {
   pc: RTCPeerConnection;
   bitrateController: BitrateController;
+  framerateGovernor: FramerateGovernor;
   iceRestartAttempts: number;
   iceGraceTimer: ReturnType<typeof setTimeout> | null;
   /** Timer do backoff exponencial antes de cada ICE restart */
@@ -255,10 +257,14 @@ export class WebRTCBroadcaster {
               ? Math.min(newBitrate, peerData.qualityPreference.maxBitrateKbps * 1000)
               : newBitrate;
             params.encodings[0].maxBitrate = effectiveBitrate;
-            params.encodings[0].maxFramerate = maxFramerateFor(
-              this.videoConfig.frameRate,
-              peerData.qualityPreference?.targetHeight,
-            );
+            const fpsCapped = peerData.framerateGovernor.onSample({
+              now: Date.now(),
+              atBitrateFloor: peerData.bitrateController.isAtFloor(),
+              lossPercent: stats.lossPercent,
+              rttMs: stats.latencyMs,
+            });
+            const maxFps = maxFramerateFor(this.videoConfig.frameRate, peerData.qualityPreference?.targetHeight);
+            params.encodings[0].maxFramerate = fpsCapped ? Math.min(maxFps, CAPPED_FPS) : maxFps;
             params.degradationPreference = degradationPreferenceFor(this.videoConfig.quality);
             void videoSender.setParameters(params).catch(() => {});
           }
@@ -406,6 +412,7 @@ export class WebRTCBroadcaster {
     const peerData: PeerConnectionData = {
       pc,
       bitrateController: new BitrateController(this.videoConfig.bitrate),
+      framerateGovernor: new FramerateGovernor(),
       iceRestartAttempts: 0,
       iceGraceTimer: null,
       iceRestartTimer: null,
@@ -516,15 +523,7 @@ export class WebRTCBroadcaster {
         offerToReceiveVideo: false,
       });
 
-      const tunedSdp = optimizeSdpForGaming(offer.sdp ?? '', {
-        targetBitrateKbps: this.videoConfig.bitrate,
-        minBitrateKbps: Math.max(3000, Math.round(this.videoConfig.bitrate * 0.375)),
-        maxBitrateKbps: Math.max(Math.round(this.videoConfig.bitrate * 1.5), 16000),
-      });
-      const tunedOffer: RTCSessionDescriptionInit = {
-        type: offer.type,
-        sdp: tunedSdp,
-      };
+      const tunedOffer = this.tuneOffer(offer);
 
       await pc.setLocalDescription(tunedOffer);
 
@@ -536,6 +535,17 @@ export class WebRTCBroadcaster {
       console.error('[KIARA] Não foi possível iniciar a conexão com o espectador:', err);
       this.cleanupPeer(viewerId);
     }
+  }
+
+  private tuneOffer(offer: RTCSessionDescriptionInit): RTCSessionDescriptionInit {
+    return {
+      type: offer.type,
+      sdp: optimizeSdpForGaming(offer.sdp ?? '', {
+        targetBitrateKbps: this.videoConfig.bitrate,
+        minBitrateKbps: Math.max(3000, Math.round(this.videoConfig.bitrate * 0.375)),
+        maxBitrateKbps: Math.max(Math.round(this.videoConfig.bitrate * 1.5), 16000),
+      }),
+    };
   }
 
   private async triggerIceRestart(viewerId: string): Promise<void> {
@@ -563,7 +573,7 @@ export class WebRTCBroadcaster {
       if (typeof peerData.pc.restartIce === 'function') {
         peerData.pc.restartIce();
       }
-      const offer = await peerData.pc.createOffer({ iceRestart: true });
+      const offer = this.tuneOffer(await peerData.pc.createOffer({ iceRestart: true }));
       await peerData.pc.setLocalDescription(offer);
       if (this.destroyed || this.peers.get(viewerId) !== peerData) return;
       this.socket.emit('webrtc:offer', {

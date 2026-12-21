@@ -43,6 +43,16 @@ const REDUCTION_FACTOR = 0.8;   // reduz 20%
 /** Incremento de recuperação como fração do alvo por evento saudável */
 const RECOVERY_INCREMENT_RATIO = 0.15; // sobe 15% do alvo
 
+/** Amostra de congestionamento real (não pico de cena): perda > 8% OU RTT > 400 ms */
+export function isCongestedSample(lossPercent: number, rttMs: number): boolean {
+  return lossPercent > CONGESTION_LOSS_THRESHOLD || rttMs > CONGESTION_RTT_THRESHOLD_MS;
+}
+
+/** Amostra saudável: perda < 1% E RTT < 150 ms */
+export function isHealthySample(lossPercent: number, rttMs: number): boolean {
+  return lossPercent < 1 && rttMs < 150;
+}
+
 export class BitrateController {
   private targetBitrateBps: number;
   private currentBitrateBps: number;
@@ -89,8 +99,8 @@ export class BitrateController {
       return this.currentBitrateBps;
     }
 
-    const isCongested = lossPercent > CONGESTION_LOSS_THRESHOLD || rttMs > CONGESTION_RTT_THRESHOLD_MS;
-    const isHealthy = lossPercent < 1 && rttMs < 150;
+    const isCongested = isCongestedSample(lossPercent, rttMs);
+    const isHealthy = isHealthySample(lossPercent, rttMs);
 
     if (isCongested) {
       this.consecutiveCongested += 1;
@@ -118,6 +128,11 @@ export class BitrateController {
     }
 
     return this.currentBitrateBps;
+  }
+
+  /** true quando o bitrate já está no piso de congestionamento (não há mais para reduzir) */
+  isAtFloor(): boolean {
+    return this.currentBitrateBps <= Math.max(MIN_BITRATE_BPS, Math.round(this.targetBitrateBps * 0.25));
   }
 
   getCurrentBitrateBps(): number {

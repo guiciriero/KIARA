@@ -6,13 +6,15 @@
  *   /view/:code → Modo espectador
  */
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import HomePage from './pages/HomePage';
-import BroadcastPage from './pages/BroadcastPage';
-import ViewerPage from './pages/ViewerPage';
 import { SocketProvider } from './services/SocketContext';
 import TitleBar from './components/UI/TitleBar';
+
+// Páginas pesadas (WebRTC, áudio, estatísticas) carregam sob demanda: a Home abre com menos JS.
+const BroadcastPage = React.lazy(() => import('./pages/BroadcastPage'));
+const ViewerPage = React.lazy(() => import('./pages/ViewerPage'));
 
 const App: React.FC = () => {
   return (
@@ -21,11 +23,13 @@ const App: React.FC = () => {
       <SocketProvider>
         {/* Barra de título customizada (só no app Electron com frameless window) */}
         <TitleBar />
-        <Routes>
-          <Route path="/"              element={<HomePage />} />
-          <Route path="/broadcast"     element={<BroadcastPage />} />
-          <Route path="/view/:code"    element={<ViewerPage />} />
-        </Routes>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/"              element={<HomePage />} />
+            <Route path="/broadcast"     element={<BroadcastPage />} />
+            <Route path="/view/:code"    element={<ViewerPage />} />
+          </Routes>
+        </Suspense>
       </SocketProvider>
     </BrowserRouter>
   );

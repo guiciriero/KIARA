@@ -272,7 +272,7 @@ A faixa de áudio enviada pelo WebRTC é sempre a mesma: a saída de um mixer We
 | App desktop com aceleração direta de GPU (NVENC/WebRTC) | Flags no Electron para codificação e decodificação aceleradas por hardware sem engasgos |
 | `bundlePolicy: 'max-bundle'`, `rtcpMuxPolicy: 'require'`, `iceCandidatePoolSize: 2` | Uma única porta de transporte e ICE mais rápido |
 | ICE restart: `disconnected` por 3 s ou `failed` chama `restartIce()` com nova offer; depois de 3 tentativas o peer é recriado | Recupera de troca de rede ou de Wi-Fi sem derrubar a sala |
-| Controle AIMD de bitrate por espectador (perda acima de 8 % ou RTT acima de 400 ms por 3 amostras reduz 20 %; 3 amostras saudáveis sobem 15 % do alvo; piso de 1,5 Mbps, ou 0,8 Mbps com perda acima de 15 %) | Evita congestionamento sem mexer no FPS e nunca passa do alvo |
+| Controle AIMD de bitrate por espectador (perda acima de 8 % ou RTT acima de 400 ms por 3 amostras reduz 20 %; 3 amostras saudáveis sobem 15 % do alvo; piso de 1,5 Mbps, ou 0,8 Mbps com perda acima de 15 %). Se o bitrate já está no piso e a rede segue congestionada por 10 s, limita aquele espectador a 30 FPS; volta ao FPS configurado após 30 s de rede saudável | Evita congestionamento, nunca passa do alvo e só mexe no FPS como último recurso |
 
 O overlay de estatísticas (a cada 2 s, pior caso entre os espectadores) mostra FPS, bitrate de vídeo e áudio, RTT, perda, jitter e o motivo de limitação do encoder. Para conferir à mão no console, com `pc` sendo o `RTCPeerConnection` de quem transmite:
 
