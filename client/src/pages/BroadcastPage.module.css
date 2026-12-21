@@ -413,9 +413,9 @@
 
 .codeDisplayText {
   font-family: var(--font-mono);
-  font-size: 1.55rem;
+  font-size: 1.15rem;
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.12em;
   color: var(--kiara-text-strong);
   text-shadow: 0 0 22px var(--kiara-accent-glow);
   user-select: all;
@@ -1120,8 +1120,8 @@
     align-items: flex-start;
   }
   .codeDisplayText {
-    font-size: 1.25rem;
-    letter-spacing: 0.15em;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
   }
   .settingsToggle span {
     display: none;

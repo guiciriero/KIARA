@@ -5,7 +5,7 @@ import { useCopresenter } from '../hooks/useCopresenter';
 import { useAudioSources } from '../hooks/useAudioSources';
 import { useSocket } from '../services/SocketContext';
 import { isDisplayCaptureSupported } from '../services/captureService';
-import { isValidRoomCode } from '../utils/viewerLink';
+import { formatRoomCode, isValidRoomCode } from '../utils/viewerLink';
 import {
   deviceSupportsFullscreen,
   getFullscreenElement,
@@ -627,7 +627,7 @@ const ViewerPage: React.FC = () => {
               <div className={styles.divider} />
               <div className={styles.roomPill}>
                 <span className={styles.roomLabel}>SALA</span>
-                <strong className={styles.roomCode}>{code}</strong>
+                <strong className={styles.roomCode}>{formatRoomCode(code)}</strong>
               </div>
             </>
           )}

@@ -29,10 +29,10 @@ export const ALLOWED_QUALITY_PREFERENCES: readonly ViewerQualityPreference[] = [
   '360p',
 ] as const;
 
-/** Valida código de sala: 6 caracteres alfanuméricos sem ambiguidade */
+/** Valida código de sala: 12 caracteres sem ambiguidade (ou 6, formato antigo ainda aceito) */
 export function isValidRoomCode(code: unknown): code is string {
   if (typeof code !== 'string') return false;
-  return /^[A-HJ-NP-Z2-9]{6}$/.test(code.toUpperCase());
+  return /^[A-HJ-NP-Z2-9]{6}(?:[A-HJ-NP-Z2-9]{6})?$/.test(code.toUpperCase());
 }
 
 /** Valida senha de sala (4 a 64 caracteres) */

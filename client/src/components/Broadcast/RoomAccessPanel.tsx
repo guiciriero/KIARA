@@ -5,6 +5,7 @@ import RoomOptionsPanel, { type RoomOptionsValue } from '../Controls/RoomOptions
 import JoinRequestsPanel from '../UI/JoinRequestsPanel';
 import ViewerListPanel from '../UI/ViewerListPanel';
 import type { BroadcastState } from '../../hooks/useBroadcast';
+import { formatRoomCode } from '../../utils/viewerLink';
 import styles from '../../pages/BroadcastPage.module.css';
 
 interface Props {
@@ -102,7 +103,7 @@ const RoomAccessPanel: React.FC<Props> = ({
     <div className={styles.panelSection}>
       <div className={styles.permanentLinkCard}>
         <div className={styles.codeDisplay}>
-          <span className={styles.codeDisplayText} aria-label="Código da sala">{displayCode}</span>
+          <span className={styles.codeDisplayText} aria-label="Código da sala">{formatRoomCode(displayCode)}</span>
         </div>
 
         <div className={styles.urlCopyRow}>

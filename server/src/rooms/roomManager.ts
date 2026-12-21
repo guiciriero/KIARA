@@ -14,6 +14,7 @@ import {
 import { promisify } from 'util';
 import type { Room } from '@screen-share/shared';
 import { logger } from '../utils/logger';
+import { isValidRoomCode } from '../utils/validators';
 
 const scryptRaw = promisify(nodeScrypt);
 
@@ -139,7 +140,7 @@ export class RoomManager {
   private codeIndex: Map<string, string> = new Map();
 
   /**
-   * Gera um código de convite legível e único no formato de 6 caracteres.
+   * Gera um código de convite legível e único no formato de 12 caracteres.
    * Usa apenas letras maiúsculas e dígitos para evitar ambiguidade (sem I, O, 0, 1).
    * Limita a 100 tentativas para evitar loop infinito em caso de saturação.
    */
@@ -153,7 +154,7 @@ export class RoomManager {
       if (attempts++ >= maxAttempts) {
         throw new Error('Não foi possível gerar um código de sala único.');
       }
-      code = Array.from({ length: 6 }, () => chars[randomInt(chars.length)]).join('');
+      code = Array.from({ length: 12 }, () => chars[randomInt(chars.length)]).join('');
     } while (this.codeIndex.has(code));
 
     return code;
@@ -187,7 +188,7 @@ export class RoomManager {
     let codeChanged = false;
     if (
       candidateCode &&
-      /^[A-HJ-NP-Z2-9]{6}$/.test(candidateCode) &&
+      isValidRoomCode(candidateCode) &&
       !this.codeIndex.has(candidateCode)
     ) {
       code = candidateCode;

@@ -10,7 +10,7 @@ import PixelShihTzu, { petCelebrate, petLookAt } from '../components/UI/PixelShi
 import VersionCorner from '../components/UI/VersionCorner';
 import styles from './HomePage.module.css';
 
-const INVALID_CODE_MESSAGE = 'Código inválido. Use 6 caracteres ou cole o link.';
+const INVALID_CODE_MESSAGE = 'Código inválido. Use os 12 caracteres ou cole o link.';
 
 const prefersReducedMotion = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;

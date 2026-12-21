@@ -1,24 +1,31 @@
 /**
  * viewerLink.ts
  * Interpretação segura do que o usuário digita/cola para assistir uma transmissão:
- *  - o CÓDIGO de 6 caracteres; ou
+ *  - o CÓDIGO de 12 caracteres (exibido como XXXX-XXXX-XXXX); ou
  *  - o LINK completo (https://.../view/CÓDIGO).
  *
+ * Códigos antigos de 6 caracteres continuam aceitos para entrar em salas já abertas.
  * Função pura, sem dependência de DOM/React.
  */
 
 /** Mesmo alfabeto do servidor: sem 0, O, 1, I */
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const ROOM_CODE_LENGTH = 6;
-const CODE_RE = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
-const VIEW_PATH_RE = /^\/view\/([A-HJ-NP-Z2-9]{6})\/?$/i;
+export const ROOM_CODE_LENGTH = 12;
+const LEGACY_ROOM_CODE_LENGTH = 6;
+const CODE_RE = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${LEGACY_ROOM_CODE_LENGTH}}([${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH - LEGACY_ROOM_CODE_LENGTH}})?$`);
+const VIEW_PATH_RE = /^\/view\/([A-HJ-NP-Z2-9]{6}(?:[A-HJ-NP-Z2-9]{6})?)\/?$/i;
 
-/** true somente para 6 caracteres do alfabeto, já em maiúsculas (sem normalizar) */
+/** true para 12 caracteres do alfabeto (ou 6, formato antigo), já em maiúsculas (sem normalizar) */
 export function isValidRoomCode(code: unknown): code is string {
   return typeof code === 'string' && CODE_RE.test(code);
 }
 
-/** Gera um código de sala aleatório de 6 caracteres do alfabeto válido */
+/** Código de 12 caracteres em grupos de 4 (XXXX-XXXX-XXXX); outros tamanhos ficam como estão */
+export function formatRoomCode(code: string): string {
+  return code.length === ROOM_CODE_LENGTH ? (code.match(/.{4}/g) ?? [code]).join('-') : code;
+}
+
+/** Gera um código de sala aleatório de 12 caracteres do alfabeto válido */
 export function generateRoomCode(): string {
   const chars = ROOM_CODE_ALPHABET;
   let code = '';

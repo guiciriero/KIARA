@@ -7,7 +7,7 @@
  * ser compartilhado com antecedência.
  */
 
-import { generateRoomCode, isValidRoomCode } from './viewerLink';
+import { ROOM_CODE_LENGTH, generateRoomCode, isValidRoomCode } from './viewerLink';
 
 /** Chave do localStorage para o código da sala fixa */
 export const PERMANENT_CODE_KEY = 'kiara:permanentRoomCode';
@@ -15,7 +15,8 @@ export const PERMANENT_CODE_KEY = 'kiara:permanentRoomCode';
 function readStored(): string | null {
   try {
     const raw = localStorage.getItem(PERMANENT_CODE_KEY)?.toUpperCase().trim();
-    return raw && isValidRoomCode(raw) ? raw : null;
+    // Código antigo de 6 caracteres é descartado: o link fixo passa a ter 12
+    return raw && raw.length === ROOM_CODE_LENGTH && isValidRoomCode(raw) ? raw : null;
   } catch {
     return null;
   }

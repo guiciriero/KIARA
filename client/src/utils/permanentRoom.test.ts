@@ -35,8 +35,16 @@ describe('permanentRoom', () => {
   });
 
   it('normaliza o código salvo em minúsculas', () => {
-    localStorage.setItem(PERMANENT_CODE_KEY, 'abc234');
-    expect(getOrCreatePermanentRoomCode()).toBe('ABC234');
+    localStorage.setItem(PERMANENT_CODE_KEY, 'abc234def567');
+    expect(getOrCreatePermanentRoomCode()).toBe('ABC234DEF567');
+  });
+
+  it('troca o código antigo de 6 caracteres por um de 12', () => {
+    localStorage.setItem(PERMANENT_CODE_KEY, 'ABC234');
+    const code = getOrCreatePermanentRoomCode();
+    expect(code).toHaveLength(12);
+    expect(isValidRoomCode(code)).toBe(true);
+    expect(localStorage.getItem(PERMANENT_CODE_KEY)).toBe(code);
   });
 
   it('descarta valor inválido e gera outro', () => {
@@ -47,8 +55,8 @@ describe('permanentRoom', () => {
   });
 
   it('savePermanentRoomCode atualiza o código guardado', () => {
-    savePermanentRoomCode('abc234');
-    expect(getOrCreatePermanentRoomCode()).toBe('ABC234');
+    savePermanentRoomCode('abc234def567');
+    expect(getOrCreatePermanentRoomCode()).toBe('ABC234DEF567');
   });
 
   it('monta o link sem barra duplicada', () => {

@@ -91,6 +91,11 @@ describe('urlPolicy', () => {
       expect(() => validateViewerUrl('https://user:pass@kiara.app/view/ABCDEF')).toThrow(/credenciais/);
     });
 
+    it('aceita códigos de 12 caracteres', () => {
+      expect(validateViewerUrl('https://kiara.app/view/ABCDEFGHJKLM')).toBe('https://kiara.app/view/ABCDEFGHJKLM');
+      expect(() => validateViewerUrl('https://kiara.app/view/ABCDEFGHJKL')).toThrow(/Esperado: \/view\/XXXXXX/);
+    });
+
     it('rejeita códigos com tamanho inválido ou caracteres proibidos (0, O, 1, I)', () => {
       expect(() => validateViewerUrl('https://kiara.app/view/ABC')).toThrow(/Esperado: \/view\/XXXXXX/);
       expect(() => validateViewerUrl('https://kiara.app/view/ABCDEFG')).toThrow(/Esperado: \/view\/XXXXXX/);

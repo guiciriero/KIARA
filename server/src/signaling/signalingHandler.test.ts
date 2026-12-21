@@ -49,7 +49,7 @@ describe('criação e entrada em sala', () => {
     const viewer = await server.createClient();
 
     const created = await createRoom(host);
-    expect(created.code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+    expect(created.code).toMatch(/^[A-HJ-NP-Z2-9]{12}$/);
     expect(created.hasPassword).toBe(false);
     expect(created.requireApproval).toBe(false);
     expect(Array.isArray(created.iceServers)).toBe(true);

@@ -2,14 +2,14 @@
 
 /**
  * Política de URLs do shell desktop (módulo PURO, sem Electron): validação do link de
- * visualização `/view/XXXXXX`, origem confiável, navegação/redirect e CSP de produção.
+ * visualização `/view/CÓDIGO`, origem confiável, navegação/redirect e CSP de produção.
  * Testado em urlPolicy.test.ts.
  */
 
 const DEV_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-// Código da sala: 6 caracteres, sem 0/O/1/I (ver gerador de códigos do servidor).
-const VIEW_CODE_RE = /^\/view\/[A-HJ-NP-Z2-9]{6}\/?$/i;
+// Código da sala: 12 caracteres (6 no formato antigo), sem 0/O/1/I (ver gerador de códigos do servidor).
+const VIEW_CODE_RE = /^\/view\/[A-HJ-NP-Z2-9]{6}(?:[A-HJ-NP-Z2-9]{6})?\/?$/i;
 
 // Páginas internas (erro/splash/devtools) que nunca disparam o retorno à tela inicial.
 const INTERNAL_URL_RE = /^(data|about|chrome-error|devtools):/i;
@@ -53,7 +53,7 @@ function isTrustedUrl(trustedOrigin, urlString) {
 
 /**
  * Valida o link de visualização aberto pelo app (HTTPS, ou http em localhost; sem credenciais;
- * caminho /view/XXXXXX). Lança Error em pt-BR; devolve a URL normalizada.
+ * caminho /view/CÓDIGO). Lança Error em pt-BR; devolve a URL normalizada.
  */
 function validateViewerUrl(urlString) {
   let u;
@@ -71,7 +71,7 @@ function validateViewerUrl(urlString) {
   }
   if (!VIEW_CODE_RE.test(u.pathname)) {
     throw new Error(
-      'O caminho do link é inválido. Esperado: /view/XXXXXX (6 caracteres).'
+      'O caminho do link é inválido. Esperado: /view/XXXXXXXXXXXX (12 caracteres).'
     );
   }
   return u.href;

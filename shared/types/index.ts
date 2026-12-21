@@ -145,7 +145,7 @@ export interface ScreenShareHostApi {
     getPublicUrl(): Promise<string | null>;
     /**
      * Abre no navegador padrão o link de transmissão de OUTRA pessoa.
-     * O processo principal valida: https + caminho /view/CÓDIGO (6 caracteres).
+     * O processo principal valida: https + caminho /view/CÓDIGO (12 caracteres; 6 no formato antigo).
      * Rejeita com mensagem legível em pt-BR se o link for inválido.
      */
     openViewerLink(url: string): Promise<void>;
