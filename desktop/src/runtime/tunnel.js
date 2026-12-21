@@ -19,6 +19,8 @@ const { checkBinaryIntegrity } = require('./integrity');
 
 const TUNNEL_URL_RE = /https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/;
 const TUNNEL_TIMEOUT_MS = 40_000;
+const OUTPUT_TAIL_LINES = 8;
+const OUTPUT_TAIL_MAX_CHARS = 400;
 
 /**
  * Localiza o cloudflared no PATH (dev/Mac) ou no resourcesPath do Electron
@@ -81,6 +83,15 @@ function spawnTunnel(port, cloudflaredBin) {
   return new Promise((resolve, reject) => {
     let settled = false;
     const events = new EventEmitter();
+    const outputTail = [];
+
+    /** Últimas linhas impressas pelo cloudflared, para explicar a falha. */
+    function describeOutput() {
+      if (outputTail.length === 0) return '';
+      const text = outputTail.join(' | ');
+      console.warn(`[runtime/tunnel] Saída do cloudflared: ${text}`);
+      return ` Saída: ${text.slice(-OUTPUT_TAIL_MAX_CHARS)}`;
+    }
 
     const proc = spawn(
       cloudflaredBin,
@@ -98,13 +109,18 @@ function spawnTunnel(port, cloudflaredBin) {
       proc.kill();
       reject(new Error(
         `Túnel não respondeu em ${TUNNEL_TIMEOUT_MS / 1000}s. ` +
-        'Verifique a conexão com a internet.'
+        `Verifique a conexão com a internet.${describeOutput()}`
       ));
     }, TUNNEL_TIMEOUT_MS);
 
     /** Procura a URL do trycloudflare em uma linha de texto. */
     function parseLine(line) {
       if (settled) return;
+      const trimmed = line.trim();
+      if (trimmed) {
+        outputTail.push(trimmed);
+        if (outputTail.length > OUTPUT_TAIL_LINES) outputTail.shift();
+      }
       const m = line.match(TUNNEL_URL_RE);
       if (m) {
         settled = true;
@@ -152,12 +168,13 @@ function spawnTunnel(port, cloudflaredBin) {
     pipeLines(proc.stdout);
     pipeLines(proc.stderr);
 
-    proc.once('exit', (code, signal) => {
+    // 'close' (e não 'exit') garante que stdout/stderr já foram lidos por inteiro.
+    proc.once('close', (code, signal) => {
       if (settled) return; // já resolvido: handled acima
       settled = true;
       clearTimeout(timer);
       reject(new Error(
-        `cloudflared encerrou antes de criar o túnel (code=${code}, signal=${signal}).`
+        `cloudflared encerrou antes de criar o túnel (code=${code}, signal=${signal}).${describeOutput()}`
       ));
     });
 
